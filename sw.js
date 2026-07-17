@@ -1,6 +1,6 @@
 /* Service worker: app shell in cache, funzionamento offline completo.
    Cambia CACHE a ogni aggiornamento dei dati delle linee guida. */
-const CACHE = 'intervallo-v1.0.1';
+const CACHE = 'intervallo-v1.2.0';
 const SHELL = ['./', './index.html', './app.css', './app.js', './rules.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

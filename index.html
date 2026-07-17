@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Intervallo — sospensione antitrombotici e blocchi</title>
-<meta name="description" content="Calcolo dell'intervallo libero da terapia prima di un blocco neurassiale o periferico. Source ASRA PM 5ª ed. 2025 e ESAIC/ESRA 2022.">
+<meta name="description" content="Calcolo dell'intervallo libero da terapia prima di un blocco neurassiale o periferico. ASRA PM 5ª ed. 2025 e ESAIC/ESRA 2022.">
 <meta name="theme-color" content="#14202b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,6 +29,13 @@
 </header>
 
 <main class="wrap">
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button type="button" role="tab" data-view="interval" class="on" aria-selected="true">Intervallo<span>quando posso pungere</span></button>
+    <button type="button" role="tab" data-view="bridge" aria-selected="false">Embricazione<span>serve il ponte?</span></button>
+  </nav>
+
+  <div id="viewInterval">
 
   <!-- ---------------- INPUT ---------------- -->
   <section class="panel">
@@ -61,6 +68,63 @@
       <input type="datetime-local" id="last">
     </div>
   </section>
+
+  </div><!-- /viewInterval -->
+
+  <!-- ---------------- EMBRICAZIONE ---------------- -->
+  <div id="viewBridge" hidden>
+    <section class="panel">
+      <h2>Scenario</h2>
+      <div class="field">
+        <div class="seg" id="segMode"></div>
+      </div>
+    </section>
+
+    <div id="modeVka">
+      <section class="panel">
+        <h2>Procedura</h2>
+        <div class="field">
+          <label for="procDate">Data e ora previste della procedura</label>
+          <input type="datetime-local" id="procDate">
+        </div>
+        <div class="field">
+          <span class="lbl">Indicazione all'anticoagulante orale</span>
+          <div class="seg" id="segInd"></div>
+        </div>
+      </section>
+      <section class="panel" id="panelInd">
+        <h2>Stratificazione del rischio tromboembolico</h2>
+        <div id="indFields"></div>
+      </section>
+    </div>
+
+    <div id="modeDapt" hidden>
+      <section class="panel">
+        <h2>Rimozione del catetere</h2>
+        <div class="field">
+          <label for="remDate">Data e ora previste della rimozione</label>
+          <input type="datetime-local" id="remDate">
+        </div>
+        <div class="field">
+          <span class="lbl">Antiaggregante da sostituire con il ponte</span>
+          <div class="seg" id="segP2y"></div>
+        </div>
+        <div class="field">
+          <span class="lbl">Agente ponte</span>
+          <div class="seg" id="segAgent"></div>
+        </div>
+        <div class="field">
+          <label for="selAc">Anticoagulante concomitante</label>
+          <select id="selAc"></select>
+        </div>
+        <div class="chk">
+          <input type="checkbox" id="chkLoad">
+          <div><label for="chkLoad">Dose di carico di aspirina + clopidogrel appena somministrata</label>
+          <p class="hint">Scenario a sé: ESAIC prevede la rimozione immediata, prima che il clopidogrel raggiunga il pieno effetto.</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
 
   <!-- ---------------- PAZIENTE ---------------- -->
   <section class="panel" id="panelPt">
@@ -116,7 +180,7 @@
     <h2>Prima di usarlo</h2>
     <p><b>Strumento di supporto decisionale, non prescrittivo.</b> Non sostituisce il giudizio clinico né la lettura del documento originale. Verifica sempre il valore sulla fonte prima di applicarlo a un paziente.</p>
     <p>Entrambe le linee guida ripetono che la decisione di eseguire un blocco nel paziente in terapia antitrombotica è individuale e non universalizzabile, e che la rarità dell’ematoma spinale impedisce studi randomizzati: quasi tutte le raccomandazioni si fondano su farmacocinetica, serie di casi e consenso di esperti.</p>
-    <p><b>Fuori scope:</b> bridging, gestione delle emergenze, terapie antitrombotiche combinate, paziente pediatrico. Se il paziente assume più antitrombotici, vale l’intervallo <b>più lungo</b> fra quelli dei singoli farmaci (ESAIC R19, 1C).</p>
+    <p><b>Fuori scope:</b> gestione delle emergenze, terapie antitrombotiche combinate, paziente pediatrico. L’embricazione è nella scheda dedicata. Se il paziente assume più antitrombotici, vale l’intervallo <b>più lungo</b> fra quelli dei singoli farmaci (ESAIC R19, 1C).</p>
     <p>Nessun dato inserito esce da questo dispositivo: il calcolo è interamente locale e nulla viene salvato o trasmesso.</p>
   </section>
 

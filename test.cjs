@@ -106,5 +106,70 @@ for(const d of DRUGS){
 }
 if(ok){ pass++; console.log('  ok    ogni coppia farmaco/dose ha regole ASRA e sezione ripresa'); }
 
-console.log(`\n${pass} passati, ${fail} falliti\n`);
+
+
+/* ============================================================
+   Embricazione — ASRA Tabella 3
+   ============================================================ */
+const { assessRisk, bridgeDecision } = globalThis.INTERVALLO_ENGINE;
+const RK = (ind,v)=>{const r=assessRisk(ind,v); return r.gap?'GAP':r.missing?'MISSING':r.level;};
+const BD = (ind,v)=>{const r=assessRisk(ind,v); if(r.gap||r.missing) return '—';
+  const d=bridgeDecision(ind,v,r.level); return (d.specific||d.generic);};
+
+console.log('\n— Tab. 3: protesi valvolare meccanica —');
+T('aortica bileaflet, no FR',        RK('valve',{vtype:'avr',vrf:false,vstroke:false}), 'low');
+T('aortica bileaflet, con FR',       RK('valve',{vtype:'avr',vrf:true, vstroke:false}), 'moderate');
+T('mitralica, no FR',                RK('valve',{vtype:'mvr',vrf:false,vstroke:false}), 'moderate');
+T('mitralica, con FR',               RK('valve',{vtype:'mvr',vrf:true, vstroke:false}), 'high');
+T('caged ball / tilting disc',       RK('valve',{vtype:'cage',vrf:false,vstroke:false}),'high');
+T('aortica bileaflet + ictus <3 mesi',RK('valve',{vtype:'avr',vrf:false,vstroke:true}), 'high');
+T('  -> bridging aortica no FR',     BD('valve',{vtype:'avr',vrf:false,vstroke:false}), 'no');
+T('  -> bridging aortica con FR',    BD('valve',{vtype:'avr',vrf:true, vstroke:false}), 'yes');
+T('  -> bridging mitralica',         BD('valve',{vtype:'mvr',vrf:false,vstroke:false}), 'yes');
+
+console.log('\n— Tab. 3: fibrillazione atriale —');
+const af=(c,o={})=>Object.assign({chads:c,astroke:false,aprior:false,arheum:false},o);
+T('CHA2DS2-VASc 7',                  RK('af',af(7)), 'high');
+T('CHA2DS2-VASc 9',                  RK('af',af(9)), 'high');
+T('CHA2DS2-VASc 6',                  RK('af',af(6)), 'moderate');
+T('CHA2DS2-VASc 5',                  RK('af',af(5)), 'moderate');
+T('CHA2DS2-VASc 4',                  RK('af',af(4)), 'low');
+T('CHA2DS2-VASc 1',                  RK('af',af(1)), 'low');
+T('CHA2DS2-VASc 3 + ictus <3 mesi',  RK('af',af(3,{astroke:true})), 'high');
+T('CHA2DS2-VASc 3 + reumatica',      RK('af',af(3,{arheum:true})),  'high');
+T('CHA2DS2-VASc 0 -> fuori tabella', RK('af',af(0)), 'GAP');
+T('CHA2DS2-VASc 3 + ictus pregresso -> fuori tabella', RK('af',af(3,{aprior:true})), 'GAP');
+T('CHA2DS2-VASc assente',            RK('af',af(null)), 'MISSING');
+T('  -> bridging FA alto',           BD('af',af(7)), 'yes');
+T('  -> bridging FA moderato',       BD('af',af(6)), 'no');
+T('  -> bridging FA basso',          BD('af',af(2)), 'no');
+
+console.log('\n— Tab. 3: tromboembolismo venoso —');
+const vte=(w,o={})=>Object.assign({when:w,recur:false,thromb:'no',apl:false,cancer:'no'},o);
+T('TEV < 1 mese',                    RK('vte',vte('m1')),  'high');
+T('TEV 1-3 mesi',                    RK('vte',vte('m3')),  'high');
+T('TEV 3-12 mesi',                   RK('vte',vte('m12')), 'moderate');
+T('TEV > 12 mesi',                   RK('vte',vte('old')), 'low');
+T('TEV vecchio + trombofilia severa',RK('vte',vte('old',{thromb:'severe'})), 'high');
+T('TEV vecchio + antifosfolipidi',   RK('vte',vte('old',{apl:true})), 'high');
+T('TEV vecchio + neoplasia alto rischio', RK('vte',vte('old',{cancer:'high'})), 'high');
+T('TEV vecchio + neoplasia recente', RK('vte',vte('old',{cancer:'recent'})), 'moderate');
+T('TEV vecchio + ricorrente',        RK('vte',vte('old',{recur:true})), 'moderate');
+T('TEV vecchio + trombofilia lieve', RK('vte',vte('old',{thromb:'mild'})), 'moderate');
+T('  -> bridging TEV recente',       BD('vte',vte('m1')), 'consider');
+T('  -> bridging TEV vecchio nudo',  BD('vte',vte('old')), 'no');
+T('  -> bridging TEV + neoplasia',   BD('vte',vte('old',{cancer:'recent'})), 'consider');
+
+console.log('\n— Divergenza fra regola generica ACCP e testo indicazione-specifico —');
+const perm=x=>x==='yes'||x==='consider';
+const DIV=(ind,v)=>{const r=assessRisk(ind,v); const d=bridgeDecision(ind,v,r.level);
+  return d.specific? (perm(d.specific)!==perm(d.generic)?'DIVERGE':'concorda') : 'n/d';};
+T('aortica con FR: generica no, specifica si',  DIV('valve',{vtype:'avr',vrf:true,vstroke:false}), 'DIVERGE');
+T('mitralica no FR: generica no, specifica si', DIV('valve',{vtype:'mvr',vrf:false,vstroke:false}),'DIVERGE');
+T('mitralica con FR: entrambe si',              DIV('valve',{vtype:'mvr',vrf:true,vstroke:false}), 'concorda');
+T('TEV alto: "si puo" vs "considerare" = accordo', DIV('vte',vte('m1')), 'concorda');
+T('TEV vecchio + antifosfolipidi: generica si, specifica no', DIV('vte',vte('old',{apl:true})), 'DIVERGE');
+T('FA: nessuna regola specifica',               DIV('af',af(7)), 'n/d');
+
+console.log(`\nTOTALE: ${pass} passati, ${fail} falliti\n`);
 process.exit(fail?1:0);

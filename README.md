@@ -29,8 +29,57 @@ puntuale e DOI su ogni schermata.
 
 ## Fuori scope
 
-Bridging · terapie antitrombotiche combinate · emergenze · paziente pediatrico · rischio trombotico
-individuale. Con più antitrombotici in corso vale l'intervallo **più lungo** (ESAIC R19, 1C).
+Terapie antitrombotiche combinate · emergenze · paziente pediatrico · rischio emorragico della
+chirurgia. Con più antitrombotici in corso vale l'intervallo **più lungo** (ESAIC R19, 1C).
+
+## Scheda "Embricazione" (v1.1.0)
+
+Stratificazione del rischio tromboembolico secondo **ASRA Tabella 3** (adattata da Douketis) su tre
+indicazioni — protesi valvolare meccanica, fibrillazione atriale, TEV — e decisione sul ponte.
+
+| Scelta | Motivo |
+|---|---|
+| **Default: non embricare.** Il ponte compare solo dove le fonti lo sostengono. | ASRA registra che l'entusiasmo per il bridging si è raffreddato: il rischio tromboembolico non è sempre migliorato, il sanguinamento perioperatorio è aumentato. ACCP raccomanda **contro** il bridging nel rischio basso-moderato. |
+| **Due regole ASRA tenute separate**, non fuse. | Per protesi valvolari e TEV il testo ASRA è più permissivo della regola generica ACCP (embrica anche nel rischio moderato). L'app segue la regola specifica e **segnala la divergenza**, confrontando la direzione della decisione e non l'etichetta ("si può usare" e "si può considerare" concordano). |
+| **Inizio EBPM non ha una data.** | ASRA lo lega all'INR ("quando scende sotto il limite inferiore del range target"), non al calendario. L'app non inventa un G−3. |
+| **Controllo di coerenza fra i due moduli.** | L'ultima dose di EBPM "la mattina del giorno precedente" deve anche soddisfare le 24 h dell'EBPM ad alta dose. L'app calcola l'intervallo reale e segnala se scende sotto le 24 h. Assume le **08:00** come "mattina" — inferenza dichiarata, ASRA non dà l'ora. |
+| **CHA₂DS₂-VASc 0, oppure 1–4 con pregresso ictus/TIA → "non classifico".** | La Tabella 3 non li contempla: la fascia bassa parte da 1 e richiede l'assenza di pregresso ictus/TIA. |
+
+**Contraddizione fra le fonti, esposta nell'app:** ASRA considera sicura la rimozione del catetere
+entro 24 h dall'inizio del warfarin (Parvizi, >12 000 pazienti); **ESAIC R1 (1C)** prescrive che
+nessuna dose di AVK sia somministrata finché il catetere è in sede, usando nel frattempo EBPM a
+dose bassa (2C).
+
+**Buco dichiarato:** nessuna delle due fonti specifica la durata dell'overlap EBPM–AVK fino all'INR
+terapeutico. La regola classica (≥5 giorni e INR ≥2 per 2 giorni consecutivi) viene da ACCP, non è
+in questi documenti, e **non è codificata**.
+
+### Modo 2 — Ponte antiaggregante (v1.2.0)
+
+Scenario **ESAIC R20**: catetere neurassiale o profondo già in sede, e il paziente ha bisogno con
+urgenza di una doppia antiaggregazione (SCA o stent nel postoperatorio). Il catetere non si può
+rimuovere sotto DAPT e la DAPT non si può rimandare.
+
+Protocollo: mantenere ASA 100 mg · sostituire il secondo antiaggregante con **tirofiban (stop 8 h)**
+o **cangrelor (stop 3 h)** · pausa dell'anticoagulante concomitante (ENF bassa 4 h, EBPM bassa 12 h) ·
+rimozione · ripresa del P2Y12 solo dopo la rimozione (R17, 2C).
+
+| Scelta | Motivo |
+|---|---|
+| **Il "preavviso" è il max fra le pause**, non la somma. | Le sospensioni corrono in parallelo. Con EBPM bassa (12 h) e tirofiban (8 h) il preavviso è 12 h, e l'app dice quale farmaco lo detta. |
+| **Interazione recettoriale cangrelor / P2Y12 orali** codificata da ASRA. | Clopidogrel e prasugrel non funzionano durante l'infusione di cangrelor (il metabolita non lega il recettore occupato) → vanno dati subito dopo la sospensione. Il ticagrelor ha un sito distinto → può essere dato durante. |
+| **Le due fonti conciliate esplicitamente.** | ASRA vuole clopidogrel subito dopo lo stop del cangrelor; ESAIC vuole la dose successiva solo dopo la rimozione. L'app calcola il primo istante che soddisfa entrambe: il momento della rimozione. |
+| **Dose di carico ASA + clopidogrel = scenario a sé.** | ESAIC prevede la rimozione immediata, prima che il clopidogrel raggiunga il pieno effetto (2C). Nessun ponte: la finestra è farmacocinetica. ESAIC non la quantifica e l'app non la inventa. |
+
+**Tutto grado 2C** — il livello più debole. Nessuno studio confronta il ponte con l'alternativa.
+ESAIC lo propone come gestione ragionevole di uno scenario in cui ogni opzione è cattiva.
+
+**Convergenze verificate:** tirofiban stop 8 h (ESAIC) coincide con l'estremo superiore del recupero
+piastrinico 4–8 h (ASRA); cangrelor 3 h è identico nelle due fonti, derivato indipendentemente.
+
+**Non coperto:** bridging pre-operatorio dei DOAC (assente da entrambe le fonti); soglie stent/DAPT —
+quando iniziare a preoccuparsi in base al tipo di stent e al tempo trascorso (assenti da entrambe —
+richiedono ESC/ACC).
 
 ## Copertura
 
@@ -47,7 +96,7 @@ index.html            guscio — carica rules.js, poi app.js (l'ordine conta)
 app.css               fogli di stile
 app.js                motore + rendering (IIFE, script classico)
 rules.js              DATI DELLE LINEE GUIDA — separati dalla UI
-test.cjs              63 asserzioni sui valori delle linee guida
+test.cjs              105 asserzioni sui valori delle linee guida
 manifest.webmanifest  · sw.js · icon*.png|svg
 ```
 
@@ -65,7 +114,7 @@ i file sono già sul disco.
 ## Pubblicazione su GitHub Pages
 
 ```bash
-git init && git add . && git commit -m "Intervallo v1.0.0"
+git init && git add . && git commit -m "Intervallo v1.2.0"
 git branch -M main
 git remote add origin git@github.com:<utente>/intervallo.git
 git push -u origin main
@@ -81,7 +130,7 @@ Il service worker richiede HTTPS — GitHub Pages lo fornisce.
 node test.cjs
 ```
 
-63 asserzioni: ogni soglia renale, ogni fascia di dose, entrambe le fonti, Cockcroft-Gault (mg/dL e
+105 asserzioni: ogni soglia renale, ogni fascia di dose, entrambe le fonti, Cockcroft-Gault (mg/dL e
 µmol/L, correzione del peso), e un controllo di completezza dei dati.
 
 ## Aggiornare i dati

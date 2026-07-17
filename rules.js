@@ -15,7 +15,7 @@
    ============================================================ */
 
 const META = {
-  version: '1.0.1',
+  version: '1.2.0',
   built: '2026-07-17',
   sources: {
     A: {
@@ -687,4 +687,157 @@ const SUPERFICIAL_CLASS = {
 
 /* Esposto come oggetto globale: funziona da file://, da GitHub Pages e in Node.
    I moduli ES non si caricano da file:// (CORS, origin null). */
-globalThis.INTERVALLO_RULES = { META, DRUGS, BLOCKS, SUPERFICIAL_CLASS, SUPERFICIAL_ESAIC };
+
+/* ============================================================
+   EMBRICAZIONE / BRIDGING
+   Fonti: ASRA Tab. 3 (stratificazione del rischio tromboembolico,
+   adattata da Douketis) + testo ASRA sulla gestione periprocedurale
+   del warfarin; ESAIC Raccomandazione 1 (Delphi: Consensus 9/12).
+   ============================================================ */
+
+const BRIDGE = {
+  scope: 'Il bridging riguarda gli antagonisti della vitamina K. Nessuna delle due linee guida tratta il bridging pre-operatorio dei DOAC: la loro emivita breve rende l’interruzione già di per sé sufficiente. Se ti serve quella logica, serve una terza fonte.',
+
+  /* soglie che definiscono le fasce — ASRA Tab. 3 */
+  levels: {
+    high:     { label: 'Alto',     def: '> 10 %/anno di tromboembolismo arterioso, oppure > 10 %/mese di TEV' },
+    moderate: { label: 'Moderato', def: '4–10 %/anno di tromboembolismo arterioso, oppure 4–10 %/mese di TEV' },
+    low:      { label: 'Basso',    def: '< 4 %/anno di tromboembolismo arterioso, oppure < 2 %/mese di TEV' }
+  },
+
+  strokeRF: 'FA · pregresso ictus/TIA (compreso l’ictus/TIA occorso durante una precedente interruzione dell’anticoagulante) · pregressa trombosi valvolare · cardiopatia reumatica · ipertensione · diabete · scompenso cardiaco · età ≥ 75 anni.',
+  cancerHigh: 'Pancreas · disordini mieloproliferativi · tumore cerebrale primitivo · stomaco · esofago.',
+
+  indications: {
+    valve: {
+      label: 'Protesi valvolare meccanica',
+      fields: [
+        { id: 'vtype', type: 'select', label: 'Tipo e posizione della protesi', options: [
+          ['avr', 'Aortica bileaflet'],
+          ['mvr', 'Mitralica meccanica'],
+          ['cage', 'Caged ball o tilting disc (aortica o mitralica)']
+        ]},
+        { id: 'vrf', type: 'check', label: 'Fattori di rischio maggiori per ictus', hintKey: 'strokeRF' },
+        { id: 'vstroke', type: 'check', label: 'Ictus o TIA negli ultimi 3 mesi' }
+      ]
+    },
+    af: {
+      label: 'Fibrillazione atriale',
+      fields: [
+        { id: 'chads', type: 'number', label: 'CHA₂DS₂-VASc', min: 0, max: 9,
+          hint: 'Equivalenze ASRA Tab. 3: CHA₂DS₂-VASc ≥ 7 ≈ CHADS₂ 5–6 (alto) · 5–6 ≈ CHADS₂ 3–4 (moderato) · 1–4 ≈ CHADS₂ 0–2 (basso).' },
+        { id: 'astroke', type: 'check', label: 'Ictus o TIA negli ultimi 3 mesi' },
+        { id: 'aprior', type: 'check', label: 'Pregresso ictus o TIA (in qualsiasi momento)' },
+        { id: 'arheum', type: 'check', label: 'Cardiopatia valvolare reumatica' }
+      ]
+    },
+    vte: {
+      label: 'Tromboembolismo venoso',
+      fields: [
+        { id: 'when', type: 'select', label: 'Tempo dall’evento tromboembolico', options: [
+          ['m1', 'Meno di 1 mese'],
+          ['m3', '1–3 mesi'],
+          ['m12', '3–12 mesi'],
+          ['old', 'Più di 12 mesi']
+        ]},
+        { id: 'recur', type: 'check', label: 'TEV ricorrente' },
+        { id: 'thromb', type: 'select', label: 'Trombofilia', options: [
+          ['no', 'Assente'],
+          ['mild', 'Non severa (eterozigosi fattore V Leiden o protrombina G20210A)'],
+          ['severe', 'Severa (deficit di proteina C, proteina S o antitrombina; omozigosi FVL o G20210A; doppia eterozigosi; trombofilie multiple)']
+        ]},
+        { id: 'apl', type: 'check', label: 'Anticorpi antifosfolipidi' },
+        { id: 'cancer', type: 'select', label: 'Neoplasia', options: [
+          ['no', 'Assente'],
+          ['recent', 'Attiva o anamnesi recente di neoplasia'],
+          ['high', 'Attiva, ad alto rischio di TEV']
+        ], hintKey: 'cancerHigh' }
+      ]
+    }
+  },
+
+  /* protocollo pre-operatorio, alto rischio — testo ASRA */
+  protocol: {
+    steps: [
+      { key: 'stop',  t: 'Ultima dose di warfarin', d: 'Scegliere prima la data della procedura, poi sospendere il warfarin 5 giorni prima.' },
+      { key: 'start', t: 'Inizio EBPM', d: 'L’enoxaparina 1 mg/kg ×2/die si inizia quando l’INR è sceso sotto il limite inferiore del range target. Non è un giorno fisso del calendario: è un evento guidato dall’INR.' },
+      { key: 'last',  t: 'Ultima dose di EBPM', d: 'La mattina del giorno precedente la procedura.' },
+      { key: 'block', t: 'Blocco', d: 'INR misurato e normalizzato secondo il laboratorio locale. Vale anche l’intervallo dell’EBPM a dose alta: almeno 24 h (ASRA, IC).' }
+    ],
+    prereq: 'Prima di usare l’EBPM verificare che ClCr ≥ 30 mL/min e piastrine ≥ 100 × 10⁹/L. Nell’insufficienza renale severa usare in alternativa ENF endovena.',
+    dose: 'Enoxaparina 1 mg/kg ×2/die.',
+    noBridge: 'Nei pazienti a rischio tromboembolico basso-moderato non è indicato alcun bridging eparinico, né prima né dopo la procedura. Il warfarin si sospende 5 giorni prima e si riprende dopo la procedura; nell’intervallo è indicata un’adeguata tromboprofilassi.',
+    accp: 'Le linee guida ACCP raccomandano contro il bridging eparinico nel rischio tromboembolico basso-moderato. Il bridging può essere usato nei pazienti ad alto rischio, definito come rischio di trombosi arteriosa > 10 %/anno o rischio di TEV > 10 %/mese.'
+  },
+
+  /* regole indicazione-specifiche sul bridging — testo ASRA */
+  perIndication: {
+    valve: {
+      avoid: 'Per le procedure a più alto rischio emorragico, nel paziente con protesi aortica meccanica bileaflet e nessun altro fattore di rischio il rischio tromboembolico è sufficientemente basso da poter evitare il bridging.',
+      reasonable: 'Nel paziente con protesi aortica meccanica e fattori di rischio tromboembolico associati, con protesi aortica meccanica di vecchia generazione, o con protesi mitralica meccanica, il bridging con EBPM è ragionevole quando il warfarin è stato sospeso e l’INR è subterapeutico.'
+    },
+    vte: {
+      consider: 'Nel paziente in warfarin per TEV il bridging con EBPM può essere considerato se l’evento trombotico si è verificato entro 3 mesi dalla procedura prevista, se è presente una neoplasia attiva, o se è documentata una trombofilia severa.'
+    }
+  },
+
+  /* fase post-operatoria */
+  post: {
+    asra: {
+      restart: 'Al di fuori delle variabili sopra, il warfarin si sospende semplicemente 5 giorni prima della procedura e si riprende dopo. Nell’intervallo periprocedurale, prima della ripresa terapeutica del warfarin, è indicata un’adeguata tromboprofilassi per TVP.',
+      catheter: 'Le iniezioni neurassiali e la rimozione dei cateteri peridurali risultano sicure se eseguite entro 24 h dall’inizio del warfarin. Parvizi et al non hanno osservato ematomi spinali in oltre 12 000 pazienti con cateteri rimossi entro 24–48 h dall’inizio della terapia. Nessun ematoma spinale dopo rimozione 12–14 h dopo il warfarin, anche con INR 1,5–1,9. I cateteri vanno rimossi con INR < 1,5.',
+      grade: 'IIC / IA'
+    },
+    esaic: {
+      text: 'Dopo le procedure neurassiali la dose successiva di AVK va somministrata secondo le linee guida sulla tromboprofilassi postoperatoria o sull’anticoagulazione terapeutica (1C). In presenza di un catetere neurassiale in sede, la dose successiva di AVK va somministrata solo dopo la sua rimozione (1C). Nel frattempo si può usare una dose bassa di EBPM mentre il catetere resta in sede (2C).',
+      grade: '1C / 2C',
+      rec: 'Raccomandazione 1 — Delphi: Consensus 9/12'
+    },
+    divergence: 'ASRA considera sicura la rimozione del catetere entro 24 h dall’inizio del warfarin e la documenta su oltre 12 000 pazienti. ESAIC prescrive l’opposto: nessuna dose di AVK finché il catetere è in sede (1C). Non è una sfumatura, è una contraddizione operativa: o riprendi il warfarin con il catetere dentro, o no.',
+    lmwhResume: 'Ripresa dell’EBPM a dose alta: 24 h dopo chirurgia non ad alto rischio emorragico, 48–72 h dopo chirurgia ad alto rischio emorragico. Il catetere va rimosso 4 h prima della prima dose postoperatoria, e la prima dose postoperatoria va data almeno 24 h dopo la puntura o il posizionamento del catetere — vale l’intervallo più lungo. [ASRA, IC]',
+    gap: 'Nessuna delle due fonti specifica la durata dell’overlap EBPM–AVK fino al raggiungimento dell’INR terapeutico. La regola classica (sovrapposizione ≥ 5 giorni e INR ≥ 2 per 2 giorni consecutivi) viene da ACCP e non è in questi documenti: non la codifico.'
+  }
+};
+
+
+/* ---- Ponte antiaggregante — ESAIC R17, R20, R21 + farmacologia ASRA ---- */
+BRIDGE.dapt = {
+  scenario: 'Scenario ESAIC R20: catetere neurassiale o di nervo profondo già in sede, e il paziente ha bisogno con urgenza di una doppia antiaggregazione — tipicamente una sindrome coronarica acuta o uno stent nel postoperatorio. Il catetere non si può rimuovere sotto DAPT, e la DAPT non si può rimandare.',
+  interdisc: 'Se è necessaria la somministrazione urgente di combinazioni di antitrombotici quando un catetere neurassiale è già in sede, è suggerita una gestione interdisciplinare, insieme a dosaggi di laboratorio dei farmaci e monitoraggio neurologico dopo le procedure neurassiali. [E, R20, 2C]',
+  strategy: 'In caso di trattamento combinato antiaggregante e anticoagulante, il catetere neurassiale può essere rimosso dopo aver ridotto la dose dell’anticoagulante o dopo aver sostituito l’antiaggregante con un antiaggregante a breve durata d’azione (per esempio tirofiban, eptifibatide, cangrelor). [E, R20, 2C]',
+  aspirin: 'Mantenere o ridurre l’aspirina alla dose bassa (per esempio 100 mg) e sostituire il secondo antiaggregante con il tirofiban o il cangrelor a breve durata d’azione come ponte.',
+  loading: 'Con dosi di carico di aspirina e clopidogrel, il catetere neurassiale può essere rimosso immediatamente, prima che il clopidogrel raggiunga il pieno effetto. [E, R20, 2C]',
+  next: 'Riguardo al catetere neurassiale in sede, la dose successiva di inibitore del P2Y12 va somministrata solo dopo la sua rimozione. [E, R17, 2C]',
+  nextDose: 'Dopo le procedure neurassiali la dose successiva di inibitore del P2Y12 può essere somministrata senza ritardo (clopidogrel 75 mg), con un minimo di 24 h (prasugrel, ticagrelor) o un minimo di 2 giorni (clopidogrel 300 mg). [E, R17, 2C]',
+
+  agents: {
+    tirofiban:  { label: 'Tirofiban',  stop: 8, src: 'E', text: 'Il tirofiban può essere sospeso 8 h prima della rimozione del catetere. [E, R20]',
+                  cross: 'ASRA non dà un intervallo per il ponte, ma colloca la normalizzazione dell’aggregazione piastrinica dopo eptifibatide o tirofiban a 4–8 h. Le 8 h di ESAIC coincidono con l’estremo superiore: le due fonti concordano.' },
+    cangrelor:  { label: 'Cangrelor',  stop: 3, src: 'E', text: 'Il cangrelor può essere sospeso 3 h prima della rimozione del catetere. [E, R20]',
+                  cross: 'ASRA indipendentemente arriva a 3 h per il cangrelor prima della puntura, sulla base dell’emivita di eliminazione (3–6 min; recupero piastrinico 80 % a 60 min, 90 % a 90 min). Le due fonti concordano.' }
+  },
+
+  anticoag: {
+    none: { label: 'Nessuno', stop: null },
+    ufh:  { label: 'ENF a dose bassa', stop: 4,  text: 'ENF a dose bassa: pausa di 4 h prima della rimozione del catetere. [E]' },
+    lmwh: { label: 'EBPM a dose bassa', stop: 12, text: 'EBPM a dose bassa: pausa di 12 h prima della rimozione del catetere. [E]' }
+  },
+
+  /* interazione recettoriale cangrelor / P2Y12 orali — testo ASRA */
+  cangrelorInteraction: {
+    blocked: 'Clopidogrel e prasugrel <b>non funzionano</b> durante l’infusione di cangrelor: il loro metabolita non riesce a legare il recettore mentre è occupato dal cangrelor. Vanno quindi somministrati <b>subito dopo</b> la sospensione del cangrelor. [A]',
+    ok: 'Il ticagrelor ha un sito di legame distinto da quello del cangrelor: può essere somministrato <b>durante</b> l’infusione o subito dopo. [A]',
+    restart: 'La prima dose postoperatoria di cangrelor va somministrata 8 h dopo la rimozione del catetere neurassiale o di plesso profondo. [A, IIC]'
+  },
+
+  p2y12: {
+    clopidogrel: { label: 'Clopidogrel', blockedByCangrelor: true },
+    prasugrel:   { label: 'Prasugrel',   blockedByCangrelor: true },
+    ticagrelor:  { label: 'Ticagrelor',  blockedByCangrelor: false }
+  },
+
+  monitor: 'Le misurazioni della funzione piastrinica e plasmatica andrebbero considerate prima delle procedure neurassiali, profonde o superficiali. Test specifici della funzione piastrinica nel range normale del laboratorio locale possono essere considerati come obiettivo per le procedure neurassiali o di nervo profondo. [E, R30, 2C]',
+  gap: 'Il ponte antiaggregante è tutto di grado 2C — il livello più debole. Non esistono studi che lo confrontino con l’alternativa (lasciare il catetere in sede sotto DAPT, o rimuoverlo sotto DAPT). ESAIC lo propone come gestione ragionevole di uno scenario in cui ogni opzione è cattiva, non come pratica dimostrata.'
+};
+
+globalThis.INTERVALLO_RULES = { META, DRUGS, BLOCKS, SUPERFICIAL_CLASS, SUPERFICIAL_ESAIC, BRIDGE };
