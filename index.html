@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Intervallo — sospensione antitrombotici e blocchi</title>
+<meta name="description" content="Calcolo dell'intervallo libero da terapia prima di un blocco neurassiale o periferico. ASRA PM 5ª ed. 2025 e ESAIC/ESRA 2022.">
+<meta name="theme-color" content="#14202b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <h1>Intervallo</h1>
+    <p class="sub">
+      Sospensione degli antitrombotici prima del blocco<br>
+      Fonti: <b>ASRA PM 5ª ed. 2025</b> · <b>ESAIC/ESRA 2022</b> — <span id="ver"></span>
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ---------------- INPUT ---------------- -->
+  <section class="panel">
+    <h2>Procedura</h2>
+
+    <div class="field">
+      <span class="lbl">Tipo di blocco</span>
+      <div class="seg" id="segBlock"></div>
+      <p class="hint" id="blockEx"></p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Farmaco</h2>
+
+    <div class="field">
+      <label for="drug">Molecola</label>
+      <select id="drug"></select>
+      <p class="hint" id="drugGroup"></p>
+    </div>
+
+    <div class="field">
+      <span class="lbl">Classe di dose</span>
+      <div class="seg" id="segDose"></div>
+      <p class="hint" id="doseHint"></p>
+    </div>
+
+    <div class="field">
+      <label for="last">Ultima assunzione o somministrazione</label>
+      <input type="datetime-local" id="last">
+    </div>
+  </section>
+
+  <!-- ---------------- PAZIENTE ---------------- -->
+  <section class="panel" id="panelPt">
+    <h2>Paziente</h2>
+
+    <div class="field row">
+      <div>
+        <label for="age">Età (anni)</label>
+        <input type="number" id="age" min="16" max="110" inputmode="numeric" placeholder="—">
+      </div>
+      <div>
+        <span class="lbl">Sesso</span>
+        <div class="seg" id="segSex">
+          <div><input type="radio" name="sex" id="sexM" value="M"><label for="sexM">Uomo</label></div>
+          <div><input type="radio" name="sex" id="sexF" value="F"><label for="sexF">Donna</label></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field row">
+      <div>
+        <label for="weight">Peso (kg)</label>
+        <input type="number" id="weight" min="25" max="250" step="0.5" inputmode="decimal" placeholder="—">
+      </div>
+      <div>
+        <label for="height">Altezza (cm)</label>
+        <input type="number" id="height" min="120" max="220" inputmode="numeric" placeholder="opzionale">
+      </div>
+    </div>
+
+    <div class="field row">
+      <div>
+        <label for="cr">Creatininemia</label>
+        <input type="number" id="cr" min="0.1" step="0.01" inputmode="decimal" placeholder="—">
+      </div>
+      <div>
+        <label for="crUnit">Unità</label>
+        <select id="crUnit">
+          <option value="mgdl">mg/dL</option>
+          <option value="umol">µmol/L</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="crcl" id="crclBox" hidden></div>
+  </section>
+
+  <!-- ---------------- ESITO ---------------- -->
+  <div id="out"></div>
+
+  <!-- ---------------- AVVISO ---------------- -->
+  <section class="warn">
+    <h2>Prima di usarlo</h2>
+    <p><b>Strumento di supporto decisionale, non prescrittivo.</b> Non sostituisce il giudizio clinico né la lettura del documento originale. Verifica sempre il valore sulla fonte prima di applicarlo a un paziente.</p>
+    <p>Entrambe le linee guida ripetono che la decisione di eseguire un blocco nel paziente in terapia antitrombotica è individuale e non universalizzabile, e che la rarità dell’ematoma spinale impedisce studi randomizzati: quasi tutte le raccomandazioni si fondano su farmacocinetica, serie di casi e consenso di esperti.</p>
+    <p><b>Fuori scope:</b> bridging, gestione delle emergenze, terapie antitrombotiche combinate, paziente pediatrico. Se il paziente assume più antitrombotici, vale l’intervallo <b>più lungo</b> fra quelli dei singoli farmaci (ESAIC R19, 1C).</p>
+    <p>Nessun dato inserito esce da questo dispositivo: il calcolo è interamente locale e nulla viene salvato o trasmesso.</p>
+  </section>
+
+  <p class="colophon" id="colophon"></p>
+
+</main>
+
+<script src="rules.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
